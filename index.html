@@ -1,1 +1,281 @@
-PLACEHOLDER_INDEX
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 起名平台</title>
+<style>
+  :root {
+    --ink: #1f2a26;
+    --ink-2: #55605b;
+    --line: #e2e5e0;
+    --bg: #f6f4ee;
+    --card: #ffffff;
+    --accent: #2f6b4f;
+    --accent-2: #a8742a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 24px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+  header p { margin: 0; color: var(--ink-2); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  label { display: block; font-size: 13px; color: var(--ink-2); margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  textarea, select, input {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #fbfbf9;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: inherit;
+    outline: none;
+  }
+  textarea { resize: vertical; min-height: 96px; }
+  textarea:focus, select:focus { border-color: var(--accent); background: #fff; }
+  button {
+    width: 100%;
+    margin-top: 18px;
+    height: 46px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  button:hover { opacity: .9; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { font-size: 12px; color: var(--ink-2); margin-top: 10px; min-height: 18px; }
+  .out-head {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .out-head span { font-size: 13px; color: var(--ink-2); }
+  .out-body {
+    min-height: 300px;
+    white-space: pre-wrap;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .out-body .placeholder { color: #b3b8b2; }
+  .cursor::after {
+    content: "▌";
+    color: var(--accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #eef3ee;
+    color: var(--accent);
+  }
+  .badge.warn { background: #fdf3e3; color: var(--accent-2); }
+  .err { color: #b0413e; font-size: 14px; }
+  .history { margin-top: 26px; }
+  .history h2 { font-size: 16px; margin: 0 0 12px; }
+  .h-item {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .h-item .meta { font-size: 12px; color: var(--ink-2); display: flex; gap: 10px; margin-bottom: 6px; }
+  .h-item .req { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .h-item .res { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 起名平台</h1>
+    <p>多模型切换 · 流式输出 · 历史入库</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <label for="req">起名需求</label>
+      <textarea id="req" placeholder="例如：男孩、姓李、国风、寓意稳重；或：英文名，适合设计师"></textarea>
+
+      <label for="style">风格偏好（可选）</label>
+      <select id="style">
+        <option value="">不限</option>
+        <option value="国风">国风</option>
+        <option value="现代简约">现代简约</option>
+        <option value="英文名">英文名</option>
+        <option value="中性简约">中性简约</option>
+      </select>
+
+      <label for="model">模型</label>
+      <select id="model"></select>
+
+      <button id="go">开始起名</button>
+      <div class="hint" id="hint"></div>
+    </section>
+
+    <section class="card">
+      <div class="out-head">
+        <span id="status">等待生成</span>
+        <span id="badge" class="badge">SSE 流式</span>
+      </div>
+      <div class="out-body" id="out"><span class="placeholder">输入需求后点「开始起名」，名字与寓意会一边生成一边显示。</span></div>
+    </section>
+  </div>
+
+  <section class="history">
+    <h2>历史记录</h2>
+    <div id="history"><div class="h-item"><div class="res">暂无记录</div></div></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let models = [];
+
+async function loadModels() {
+  try {
+    const res = await fetch('/api/models');
+    const data = await res.json();
+    models = data.models || [];
+    $('model').innerHTML = models.map((m) =>
+      `<option value="${m.id}">${m.label}${m.ready ? '' : '（未配置密钥）'}</option>`
+    ).join('');
+    const firstReady = models.find((m) => m.ready) || models[0];
+    if (firstReady) { $('model').value = firstReady.id; }
+    if (!models.some((m) => m.ready)) {
+      $('hint').textContent = '还没有配置任何模型密钥，请先在 .env 里填写。';
+    }
+  } catch (e) {
+    $('hint').textContent = '加载模型列表失败：' + e.message;
+  }
+}
+
+async function loadHistory() {
+  try {
+    const res = await fetch('/api/history?limit=10');
+    const data = await res.json();
+    const box = $('history');
+    if (!data.items || data.items.length === 0) {
+      box.innerHTML = `<div class="h-item"><div class="res">${data.note || data.error || '暂无记录'}</div></div>`;
+      return;
+    }
+    box.innerHTML = data.items.map((it) => {
+      const time = new Date(it.created_at).toLocaleString('zh-CN', { hour12: false });
+      const short = (it.name_result || '').slice(0, 120);
+      return `<div class="h-item">
+        <div class="meta"><span>${time}</span><span>${it.model_name || ''}</span></div>
+        <div class="req">${escapeHtml(it.user_requirement || '')}</div>
+        <div class="res">${escapeHtml(short)}${(it.name_result || '').length > 120 ? '…' : ''}</div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    $('history').innerHTML = `<div class="h-item"><div class="res">读取历史失败：${escapeHtml(e.message)}</div></div>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function generate() {
+  const requirement = $('req').value.trim();
+  const style = $('style').value;
+  const model = $('model').value;
+  if (!requirement) {
+    $('hint').textContent = '请先填写起名需求。';
+    return;
+  }
+
+  $('go').disabled = true;
+  $('hint').textContent = '';
+  $('out').innerHTML = '<span class="placeholder">正在连接模型…</span>';
+  $('status').textContent = '生成中';
+  $('badge').className = 'badge';
+  $('badge').textContent = '流式输出中';
+
+  const started = Date.now();
+  let text = '';
+
+  try {
+    const res = await fetch('/api/name', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requirement, style, model })
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let first = true;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop() || '';
+      for (const chunk of chunks) {
+        const line = chunk.trim();
+        if (!line.startsWith('data:')) continue;
+        let msg;
+        try { msg = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
+
+        if (msg.type === 'start') {
+          $('status').textContent = `模型：${msg.label}`;
+        } else if (msg.type === 'delta') {
+          if (first) { text = ''; $('out').textContent = ''; first = false; }
+          text += msg.content;
+          $('out').textContent = text;
+          $('out').className = 'out-body cursor';
+        } else if (msg.type === 'error') {
+          $('out').className = 'out-body';
+          $('out').innerHTML = `<div class="err">${escapeHtml(msg.message)}</div>`;
+          $('status').textContent = '出错';
+        } else if (msg.type === 'done') {
+          $('out').className = 'out-body';
+          const sec = ((Date.now() - started) / 1000).toFixed(1);
+          $('status').textContent = `完成 · ${sec}s`;
+          $('badge').className = msg.saved ? 'badge' : 'badge warn';
+          $('badge').textContent = msg.saved ? '已存入 Supabase' : '未入库';
+          if (!msg.saved && msg.reason) { $('hint').textContent = '历史未保存：' + msg.reason; }
+        }
+      }
+    }
+    loadHistory();
+  } catch (e) {
+    $('out').className = 'out-body';
+    $('out').innerHTML = `<div class="err">请求失败：${escapeHtml(e.message)}</div>`;
+    $('status').textContent = '出错';
+  } finally {
+    $('go').disabled = false;
+  }
+}
+
+$('go').addEventListener('click', generate);
+loadModels();
+loadHistory();
+</script>
+</body>
+</html>
