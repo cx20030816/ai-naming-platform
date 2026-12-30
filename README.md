@@ -2,6 +2,13 @@
 
 多模型切换（豆包 / DeepSeek / 通义千问 / Kimi）+ SSE 流式输出 + Supabase 历史入库。
 
+## 线上地址
+
+- 生产环境：https://ai-naming-platform-seven.vercel.app
+- Vercel 项目：`cx20030816/ai-naming-platform`
+- 已配置的环境变量（Production）：`SUPABASE_URL`、`SUPABASE_ANON_KEY`、`DOUBAO_API_KEY`、`DOUBAO_MODEL`
+- 重新发布：`vercel deploy --prod`
+
 ## 目录结构
 
 ```
@@ -41,8 +48,7 @@ DOUBAO_API_KEY=xxxxxxxx
 
 ```bash
 npm run dev          # http://localhost:3000
-# 或者装了 Vercel CLI：
-npm run vercel-dev
+# 或者装了 Vercel CLI：npm run vercel-dev
 ```
 
 ## 部署到 Vercel
@@ -65,10 +71,12 @@ npm run vercel-dev
   入库失败只提示、不影响用户看到结果。
 - **密钥安全**：全部走环境变量，`.env` 已被 `.gitignore` 排除。
 
-## 两个已知坑
+## 已知坑
 
 1. 火山方舟的 OpenAI 兼容地址是 `https://ark.cn-beijing.volces.com/api/v3`，
    网上流传的 `/api/v1` 会 404。
 2. 通义千问必须用 `compatible-mode/v1` 前缀，普通 DashScope 地址不兼容 OpenAI 协议。
 3. 豆包新模型（如 `doubao-seed-2-1-lite-260915`）默认开启思考模式，
    起名这类短输出场景建议传 `thinking: { type: "disabled" }`，否则会先吐一大段思维链。
+4. 国内网络访问 `*.vercel.app` 会被阻断（TLS SNI 被重置），
+   需要自己绑一个已经备案的域名（CNAME 到 `cname.vercel-dns.com`）才能直接打开。
