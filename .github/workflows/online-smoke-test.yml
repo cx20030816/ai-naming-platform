@@ -1,0 +1,34 @@
+name: online-smoke-test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/online-smoke-test.yml'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Call production API
+        run: |
+          BASE=https://ai-naming-platform-seven.vercel.app
+          mkdir -p docs
+          curl -sS --max-time 30 "$BASE/api/models" -o docs/online-models.json
+          curl -sS -N --max-time 90 -X POST "$BASE/api/name" \
+            -H 'Content-Type: application/json' \
+            -d '{"requirement":"线上验证，女孩，姓苏，国风","style":"国风","model":"doubao"}' \
+            -o docs/online-sse.txt
+          curl -sS --max-time 30 "$BASE/api/history?limit=3" -o docs/online-history.json
+          echo "--- models ---"; cat docs/online-models.json; echo
+          echo "--- sse (last 800 chars) ---"; tail -c 800 docs/online-sse.txt; echo
+      - name: Commit results
+        run: |
+          git config user.name "smoke-bot"
+          git config user.email "smoke-bot@users.noreply.github.com"
+          git add docs/online-models.json docs/online-sse.txt docs/online-history.json
+          git commit -m "chore: online smoke test result" || echo "no changes"
+          git push
